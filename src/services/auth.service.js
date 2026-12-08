@@ -2,7 +2,24 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../db.js';
-import { noAutenticado } from '../errores.js';
+import { conflicto, noAutenticado } from '../errores.js';
+
+const RONDAS_BCRYPT = 10;
+
+export async function registrar({ nombre, email, password }) {
+  const passwordHash = await bcrypt.hash(password, RONDAS_BCRYPT);
+  try {
+    // El rol no se recibe: queda el valor por defecto del modelo (SOCIO)
+    return await prisma.socio.create({
+      data: { nombre, email, passwordHash },
+      select: { id: true, nombre: true, email: true, rol: true },
+    });
+  } catch (error) {
+    // P2002: violación de @unique (el email)
+    if (error.code === 'P2002') throw conflicto('Ya existe una cuenta con ese email');
+    throw error;
+  }
+}
 
 export async function login({ email, password }) {
   const socio = await prisma.socio.findUnique({ where: { email } });
