@@ -43,3 +43,13 @@ export async function crear({ titulo, autor, isbn, ejemplares }) {
     throw error;
   }
 }
+
+export async function cambiarPortada(id, portada) {
+  try {
+    return await prisma.libro.update({ where: { id }, data: { portada } });
+  } catch (error) {
+    // P2025: no hay ninguna fila con ese id
+    if (error.code === 'P2025') throw noEncontrado('Libro no encontrado');
+    throw error;
+  }
+}

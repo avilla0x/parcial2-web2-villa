@@ -13,6 +13,13 @@ app.use(morgan('dev'));
 app.use(express.json());
 
 app.get('/', (req, res) => res.json({ nombre: 'Biblioteca API', version: '1.0' }));
+// Portadas como archivos estáticos. Las cabeceras impiden que un archivo subido ejecute código en el navegador
+app.use('/portadas', express.static('uploads/portadas', {
+  setHeaders: (res) => {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Content-Security-Policy', "default-src 'none'; sandbox");
+  },
+}));
 app.use('/api/auth', authRouter);
 app.use('/api/libros', librosRouter);
 app.use('/api/prestamos', prestamosRouter);

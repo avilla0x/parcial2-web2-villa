@@ -4,6 +4,7 @@ import { body, param, query } from 'express-validator';
 import * as controlador from '../controllers/libros.controller.js';
 import { validar } from '../middlewares/validar.js';
 import { autenticar, permitirRoles } from '../middlewares/auth.js';
+import { subirPortada } from '../middlewares/subirPortada.js';
 
 const router = Router();
 
@@ -34,6 +35,16 @@ router.post(
   body('ejemplares').isInt({ min: 1, max: 50 }).withMessage('ejemplares va de 1 a 50').toInt(),
   validar,
   controlador.crear
+);
+
+router.post(
+  '/:id/portada',
+  autenticar,
+  permitirRoles('BIBLIOTECARIO'),
+  param('id').isInt({ min: 1 }).withMessage('El id debe ser un entero positivo').toInt(),
+  validar,
+  subirPortada,
+  controlador.cambiarPortada
 );
 
 export default router;
