@@ -1,0 +1,63 @@
+# docker-compose.yml — todo el sistema con: docker compose up --build -d
+# La única puerta hacia tu máquina es el gateway (http://localhost:4000)
+services:
+  db:
+    image: postgres:16
+    env_file: .env # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    volumes:
+      - datos_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  cache:
+    image: redis:7-alpine
+
+  core:
+    build: .
+    env_file: .env # JWT_SECRET, TOKEN_INTERNO…
+    environment: # dentro de la red los servicios se llaman por su nombre
+      PORT: 4001
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      MULTAS_URL: http://multas:4002
+      REDIS_URL: redis://cache:6379
+    volumes:
+      - portadas:/app/uploads # las portadas sobreviven al contenedor
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_started
+    healthcheck: # Alpine no trae curl, pero sí Node
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/salud').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  multas:
+    build: ./servicios/multas
+    env_file: ./servicios/multas/.env
+    environment:
+      PORT: 4002
+
+  gateway:
+    build: ./servicios/gateway
+    env_file: ./servicios/gateway/.env
+    environment:
+      PORT: 4000
+      CORE_URL: http://core:4001
+      MULTAS_URL: http://multas:4002
+    ports:
+      - "4000:4000"
+    depends_on:
+      core:
+        condition: service_healthy
+      multas:
+        condition: service_started
+
+volumes:
+  datos_pg:
+  portadas:
