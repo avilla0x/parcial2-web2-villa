@@ -1,4 +1,5 @@
 // src/services/prestamos.service.js — las reglas de negocio de los préstamos
+import { borrar, CLAVE_MAS_PRESTADOS } from '../cache.js';
 import { registrarMulta } from '../clientes/multas.cliente.js';
 import { prisma } from '../db.js';
 import { conflicto, noEncontrado } from '../errores.js';
@@ -32,7 +33,9 @@ export async function prestar(socioId, libroId) {
     });
   });
 
-  // La transacción ya se confirmó: recién ahora se avisa
+  // La transacción ya se confirmó: el reporte guardado dejó de ser verdad…
+  await borrar(CLAVE_MAS_PRESTADOS);
+  // …y recién ahora se avisa
   const { id, fechaLimite } = prestamo;
   notificarBibliotecarios('prestamo:nuevo', { id, socioId, libroId, fechaLimite });
   return prestamo;
