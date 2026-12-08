@@ -12,3 +12,5 @@ export function validar(req, res, next) {
   }
   next();
 }
+// El mayor número que cabe en un Int de PostgreSQL: uno más grande haría fallar la consulta
+export const MAX_ENTERO = 2147483647;

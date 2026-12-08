@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { body, param } from 'express-validator';
 import * as controlador from '../controllers/prestamos.controller.js';
-import { validar } from '../middlewares/validar.js';
+import { MAX_ENTERO, validar } from '../middlewares/validar.js';
 import { autenticar, permitirRoles } from '../middlewares/auth.js';
 
 const router = Router();
@@ -10,7 +10,7 @@ const router = Router();
 router.post(
   '/',
   autenticar,
-  body('libroId').isInt({ min: 1 }).withMessage('libroId debe ser un entero positivo').toInt(),
+  body('libroId').not().isArray().bail().isInt({ min: 1, max: MAX_ENTERO }).withMessage('libroId debe ser un entero positivo').toInt(),
   validar,
   controlador.prestar
 );
@@ -21,7 +21,7 @@ router.patch(
   '/:id/devolucion',
   autenticar,
   permitirRoles('BIBLIOTECARIO'),
-  param('id').isInt({ min: 1 }).withMessage('El id debe ser un entero positivo').toInt(),
+  param('id').isInt({ min: 1, max: MAX_ENTERO }).withMessage('El id debe ser un entero positivo').toInt(),
   validar,
   controlador.devolver
 );
