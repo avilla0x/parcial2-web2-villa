@@ -52,8 +52,10 @@ export async function devolver(id) {
   });
 }
 
-export async function historialSocio(socioId, estado) {
-  const socio = await prisma.socio.findUnique({ where: { id: socioId } });
+export async function historialSocio(socioId, estado, solicitante) {
+  // Un SOCIO solo ve el suyo. El de otro responde 404, como si no existiera
+  const puedeVerlo = solicitante.rol === 'BIBLIOTECARIO' || solicitante.id === socioId;
+  const socio = puedeVerlo && (await prisma.socio.findUnique({ where: { id: socioId } }));
   if (!socio) throw noEncontrado('Socio no encontrado');
 
   // Una sola consulta con include: nada de N+1

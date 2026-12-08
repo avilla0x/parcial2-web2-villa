@@ -19,7 +19,7 @@ export async function devolver(req, res, next) {
 
 export async function historialSocio(req, res, next) {
   try {
-    res.json(await servicio.historialSocio(req.params.id, req.query.estado));
+    res.json(await servicio.historialSocio(req.params.id, req.query.estado, req.usuario));
   } catch (error) {
     next(error);
   }
