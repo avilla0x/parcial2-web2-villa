@@ -1,6 +1,7 @@
 // src/app.js — configura Express (sin arrancarlo)
 import express from 'express';
 import morgan from 'morgan';
+import { prisma } from './db.js';
 import authRouter from './routes/auth.routes.js';
 import librosRouter from './routes/libros.routes.js';
 import prestamosRouter from './routes/prestamos.routes.js';
@@ -13,6 +14,18 @@ app.use(morgan('dev'));
 app.use(express.json());
 
 app.get('/', (req, res) => res.json({ nombre: 'Biblioteca API', version: '1.0' }));
+
+// El core solo está sano si alcanza su base de datos
+app.get('/salud', async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ servicio: 'core', ok: true });
+  } catch (error) {
+    console.error('Salud: sin conexión con la base de datos:', error.message);
+    res.status(503).json({ servicio: 'core', ok: false });
+  }
+});
+
 // Portadas como archivos estáticos. Las cabeceras impiden que un archivo subido ejecute código en el navegador
 app.use('/portadas', express.static('uploads/portadas', {
   setHeaders: (res) => {
