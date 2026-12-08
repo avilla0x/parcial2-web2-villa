@@ -1,12 +1,13 @@
 // src/services/prestamos.service.js — las reglas de negocio de los préstamos
 import { prisma } from '../db.js';
 import { conflicto, noEncontrado } from '../errores.js';
+import { notificarBibliotecarios, notificarSocio } from '../tiemporeal.js';
 
 const DIA = 24 * 60 * 60 * 1000;
 const MAX_ACTIVOS = 3;
 
 export async function prestar(socioId, libroId) {
-  return prisma.$transaction(async (tx) => {
+  const prestamo = await prisma.$transaction(async (tx) => {
     const socio = await tx.socio.findUnique({ where: { id: socioId } });
     if (!socio) throw noEncontrado('Socio no encontrado');
 
@@ -29,10 +30,15 @@ export async function prestar(socioId, libroId) {
       include: { libro: { select: { id: true, titulo: true } } },
     });
   });
+
+  // La transacción ya se confirmó: recién ahora se avisa
+  const { id, fechaLimite } = prestamo;
+  notificarBibliotecarios('prestamo:nuevo', { id, socioId, libroId, fechaLimite });
+  return prestamo;
 }
 
 export async function devolver(id) {
-  return prisma.$transaction(async (tx) => {
+  const prestamo = await prisma.$transaction(async (tx) => {
     const prestamo = await tx.prestamo.findUnique({ where: { id } });
     if (!prestamo) throw noEncontrado('Préstamo no encontrado');
 
@@ -50,6 +56,10 @@ export async function devolver(id) {
 
     return tx.prestamo.findUnique({ where: { id } });
   });
+
+  // Solo el dueño del préstamo se entera de la devolución
+  notificarSocio(prestamo.socioId, 'prestamo:devuelto', { id, libroId: prestamo.libroId, multa: null });
+  return prestamo;
 }
 
 export async function historialSocio(socioId, estado, solicitante) {
