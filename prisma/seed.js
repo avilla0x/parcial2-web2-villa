@@ -1,17 +1,23 @@
 // prisma/seed.js — deja la base EXACTAMENTE como la pide el enunciado (ids incluidos).
 // Empieza vaciando las tablas y reiniciando los contadores de id: se puede correr las veces que quieras.
+import bcrypt from 'bcrypt';
 import { prisma } from '../src/db.js';
 
 const DIA = 24 * 60 * 60 * 1000;
+const RONDAS_BCRYPT = 10;
 
 async function main() {
   await prisma.$executeRaw`TRUNCATE "Prestamo", "Libro", "Socio" RESTART IDENTITY CASCADE`;
 
+  const claveSocio = await bcrypt.hash('Socio123!', RONDAS_BCRYPT);
+  const claveBibliotecaria = await bcrypt.hash('Biblio123!', RONDAS_BCRYPT);
+
   await prisma.socio.createMany({
     data: [
-      { nombre: 'Laura Gómez', email: 'laura@ucaldas.edu.co' },
-      { nombre: 'Andrés Ríos', email: 'andres@ucaldas.edu.co' },
-      { nombre: 'Sofía Marín', email: 'sofia@ucaldas.edu.co' },
+      { nombre: 'Laura Gómez', email: 'laura@ucaldas.edu.co', passwordHash: claveSocio },
+      { nombre: 'Andrés Ríos', email: 'andres@ucaldas.edu.co', passwordHash: claveSocio },
+      { nombre: 'Sofía Marín', email: 'sofia@ucaldas.edu.co', passwordHash: claveSocio },
+      { nombre: 'Marta Ruiz', email: 'marta@ucaldas.edu.co', passwordHash: claveBibliotecaria, rol: 'BIBLIOTECARIO' },
     ],
   });
 
@@ -25,13 +31,21 @@ async function main() {
     ],
   });
 
-  // Sofía (3) tiene tres préstamos ACTIVO: libros 2, 3 y 4 (por eso tienen un ejemplar menos)
-  const fechaLimite = new Date(Date.now() + 14 * DIA);
-  for (const libroId of [2, 3, 4]) {
-    await prisma.prestamo.create({ data: { socioId: 3, libroId, fechaLimite } });
+  // Sofía (3) tiene tres préstamos ACTIVO: libros 2, 3 y 4 (por eso tienen un ejemplar menos).
+  // Dos están vencidos: dias es cuánto falta para la fecha límite (negativo = ya pasó)
+  const prestamos = [
+    { libroId: 2, dias: -3 },
+    { libroId: 3, dias: -1 },
+    { libroId: 4, dias: 14 },
+  ];
+  const ahora = Date.now();
+  for (const { libroId, dias } of prestamos) {
+    const fechaLimite = new Date(ahora + dias * DIA);
+    const fechaPrestamo = new Date(fechaLimite.getTime() - 14 * DIA);
+    await prisma.prestamo.create({ data: { socioId: 3, libroId, fechaPrestamo, fechaLimite } });
   }
 
-  console.log('🌱 Base sembrada: 3 socios, 5 libros y 3 préstamos activos');
+  console.log('🌱 Base sembrada: 4 socios, 5 libros y 3 préstamos activos');
 }
 
 main()
