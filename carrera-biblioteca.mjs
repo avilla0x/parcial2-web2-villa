@@ -3,12 +3,22 @@
 const API = 'http://localhost:4000/api';
 const libroId = 5;
 
-// Laura (1) y Andrés (2) piden el mismo libro al mismo tiempo, alternados
+// El préstamo es para quien trae el token: primero inician sesión Laura y Andrés
+const tokens = await Promise.all(['laura', 'andres'].map(async (nombre) => {
+  const r = await fetch(`${API}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: `${nombre}@ucaldas.edu.co`, password: 'Socio123!' }),
+  });
+  return (await r.json()).token;
+}));
+
+// Laura y Andrés piden el mismo libro al mismo tiempo, alternados
 const peticiones = Array.from({ length: 10 }, (_, i) =>
   fetch(`${API}/prestamos`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ socioId: (i % 2) + 1, libroId }),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens[i % 2]}` },
+    body: JSON.stringify({ libroId }),
   }).then((r) => r.status));
 const codigos = await Promise.all(peticiones);
 

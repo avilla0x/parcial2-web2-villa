@@ -3,7 +3,15 @@ import * as servicio from '../services/prestamos.service.js';
 
 export async function prestar(req, res, next) {
   try {
-    res.status(201).json(await servicio.prestar(req.body.socioId, req.body.libroId));
+    res.status(201).json(await servicio.prestar(req.usuario.id, req.body.libroId));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function mios(req, res, next) {
+  try {
+    res.json(await servicio.listarPorSocio(req.usuario.id));
   } catch (error) {
     next(error);
   }

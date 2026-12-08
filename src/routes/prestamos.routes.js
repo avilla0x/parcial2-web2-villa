@@ -10,11 +10,12 @@ const router = Router();
 router.post(
   '/',
   autenticar,
-  body('socioId').isInt({ min: 1 }).withMessage('socioId debe ser un entero positivo').toInt(),
   body('libroId').isInt({ min: 1 }).withMessage('libroId debe ser un entero positivo').toInt(),
   validar,
   controlador.prestar
 );
+
+router.get('/mios', autenticar, controlador.mios);
 
 router.patch(
   '/:id/devolucion',

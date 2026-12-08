@@ -58,6 +58,11 @@ export async function historialSocio(socioId, estado, solicitante) {
   const socio = puedeVerlo && (await prisma.socio.findUnique({ where: { id: socioId } }));
   if (!socio) throw noEncontrado('Socio no encontrado');
 
+  return listarPorSocio(socioId, estado);
+}
+
+// La usan el historial y "mis préstamos": del más reciente al más antiguo
+export function listarPorSocio(socioId, estado) {
   // Una sola consulta con include: nada de N+1
   return prisma.prestamo.findMany({
     where: { socioId, estado: estado || undefined },
